@@ -1,8 +1,9 @@
-const CACHE_NAME = 'guitar-tabs-v5';
+const CACHE_NAME = 'guitar-tabs-v6';
 const ASSETS = [
   '/Tabs/index.html',
   '/Tabs/my-tabs.html',
   '/Tabs/common.js',
+  '/Tabs/sync.js',
   '/Tabs/add.js',
   '/Tabs/library.js',
   '/Tabs/style.css',

@@ -185,6 +185,11 @@ window.addEventListener("storage", (e) => {
   }
 });
 
+window.addEventListener("sync-updated", () => {
+  updateNavCount();
+  renderRecent();
+});
+
 renderRecent();
 
 // Handle links shared into the app from another app's share sheet (Web Share Target).

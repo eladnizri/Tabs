@@ -1220,3 +1220,168 @@ mark {
     transition: none !important;
   }
 }
+
+/* ---------- Sync button states ---------- */
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+#sync-btn .icon {
+  transition: color 0.2s;
+}
+
+#sync-btn.sync-spinning .icon {
+  animation: spin 1s linear infinite;
+}
+
+#sync-btn.sync-ok {
+  color: var(--success);
+}
+
+#sync-btn.sync-error {
+  color: var(--danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sync-btn.sync-spinning .icon {
+    animation: none;
+  }
+}
+
+/* ---------- Sync dialog ---------- */
+
+.sync-dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 60px -10px rgb(0 0 0 / 0.4);
+  width: min(440px, calc(100vw - 32px));
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.sync-dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.sync-dialog-inner {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sync-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sync-dialog-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.sync-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.sync-key-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.sync-key-code {
+  flex: 1;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.03em;
+  word-break: break-all;
+  direction: ltr;
+  color: var(--text);
+}
+
+.sync-status-line {
+  font-size: 0.85rem;
+  color: var(--muted);
+  min-height: 1.2em;
+}
+
+.sync-status-line.ok {
+  color: var(--success);
+}
+
+.sync-status-line.error {
+  color: var(--danger);
+}
+
+.sync-hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0;
+}
+
+.sync-connect-label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.sync-connect-row {
+  display: flex;
+  gap: 8px;
+}
+
+.sync-key-input {
+  flex: 1;
+  height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.875rem;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  letter-spacing: 0.02em;
+}
+
+.sync-key-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.sync-msg {
+  margin: 0;
+  font-size: 0.85rem;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.sync-msg.ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.sync-msg.error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}

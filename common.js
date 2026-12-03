@@ -12,6 +12,7 @@ function loadTabs() {
 function saveTabs(tabs) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(tabs));
   updateNavCount();
+  window.scheduleSync?.();
 }
 
 function newId() {

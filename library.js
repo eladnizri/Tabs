@@ -355,4 +355,9 @@ window.addEventListener("storage", (e) => {
   }
 });
 
+window.addEventListener("sync-updated", () => {
+  updateNavCount();
+  render();
+});
+
 render();
