@@ -360,4 +360,72 @@ window.addEventListener("sync-updated", () => {
   render();
 });
 
+// ─── Export ───────────────────────────────────────────────
+document.getElementById("export-btn").addEventListener("click", () => {
+  const tabs = loadTabs();
+  if (!tabs.length) {
+    showToast("אין טאבים לייצוא", { type: "error" });
+    return;
+  }
+  const json = JSON.stringify(tabs, null, 2);
+  const blob = new Blob([json], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const date = new Date().toISOString().slice(0, 10);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `טאבים-${date}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`יוצאו ${tabs.length} טאבים`, { type: "success" });
+});
+
+// ─── Import ───────────────────────────────────────────────
+const importFile = document.getElementById("import-file");
+
+document.getElementById("import-btn").addEventListener("click", () => {
+  importFile.click();
+});
+
+importFile.addEventListener("change", () => {
+  const file = importFile.files[0];
+  if (!file) return;
+  importFile.value = "";
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    let parsed;
+    try {
+      parsed = JSON.parse(e.target.result);
+    } catch {
+      showToast("הקובץ לא תקין — צפוי קובץ JSON", { type: "error" });
+      return;
+    }
+    if (!Array.isArray(parsed)) {
+      showToast("הקובץ לא תקין", { type: "error" });
+      return;
+    }
+    const valid = parsed.filter(
+      (t) => t && typeof t.song === "string" && typeof t.artist === "string" && typeof t.link === "string"
+    );
+    if (!valid.length) {
+      showToast("לא נמצאו טאבים בקובץ", { type: "error" });
+      return;
+    }
+    const existing = loadTabs();
+    const existingUrls = new Set(existing.map((t) => canonicalUrl(t.link)));
+    const newOnes = valid
+      .filter((t) => !existingUrls.has(canonicalUrl(t.link)))
+      .map((t) => ({ ...t, id: t.id || newId(), addedAt: t.addedAt || new Date().toISOString() }));
+
+    if (!newOnes.length) {
+      showToast("כל הטאבים כבר קיימים בספרייה", { type: "info" });
+      return;
+    }
+    saveTabs([...newOnes, ...existing]);
+    render();
+    showToast(`יובאו ${newOnes.length} טאבים חדשים`, { type: "success" });
+  };
+  reader.readAsText(file);
+});
+
 render();

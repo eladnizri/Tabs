@@ -104,6 +104,8 @@ const ICONS = {
   library: '<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
   star: '<path d="M12 2.5 15 9l7 1-5.2 5 1.3 7L12 18.5 5.9 22l1.3-7L2 10l7-1z"/>',
   shuffle: '<path d="m18 4 3 3-3 3"/><path d="M2 7h4.5a3 3 0 0 1 2.4 1.2L15 17a3 3 0 0 0 2.4 1.2H21"/><path d="m18 20 3-3-3-3"/><path d="M2 17h4.5a3 3 0 0 0 2.4-1.2L11 12"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
 };
 
 function svgIcon(name) {
