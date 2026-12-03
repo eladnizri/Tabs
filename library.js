@@ -361,21 +361,34 @@ window.addEventListener("sync-updated", () => {
 });
 
 // ─── Export ───────────────────────────────────────────────
-document.getElementById("export-btn").addEventListener("click", () => {
+document.getElementById("export-btn").addEventListener("click", async () => {
   const tabs = loadTabs();
   if (!tabs.length) {
     showToast("אין טאבים לייצוא", { type: "error" });
     return;
   }
   const json = JSON.stringify(tabs, null, 2);
-  const blob = new Blob([json], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
   const date = new Date().toISOString().slice(0, 10);
+  const filename = `טאבים-${date}.json`;
+  const file = new File([json], filename, { type: "application/json" });
+
+  // iOS Safari: use Web Share API with file (iOS 15+)
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: filename });
+      return;
+    } catch (err) {
+      if (err.name === "AbortError") return; // user cancelled
+    }
+  }
+
+  // Desktop / Android fallback: direct download
+  const url = URL.createObjectURL(file);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `טאבים-${date}.json`;
+  a.download = filename;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
   showToast(`יוצאו ${tabs.length} טאבים`, { type: "success" });
 });
 
