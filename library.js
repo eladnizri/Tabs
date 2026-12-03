@@ -393,52 +393,96 @@ document.getElementById("export-btn").addEventListener("click", async () => {
 });
 
 // ─── Import ───────────────────────────────────────────────
-const importFile = document.getElementById("import-file");
+const importModal    = document.getElementById("import-modal");
+const importTextarea = document.getElementById("import-textarea");
+const importError    = document.getElementById("import-error");
+const importFile     = document.getElementById("import-file");
 
-document.getElementById("import-btn").addEventListener("click", () => {
-  importFile.click();
+function openImportModal() {
+  importTextarea.value = "";
+  importError.hidden = true;
+  importModal.hidden = false;
+  importTextarea.focus();
+}
+
+function closeImportModal() {
+  importModal.hidden = true;
+}
+
+function doImport(text) {
+  let parsed;
+  try { parsed = JSON.parse(text); } catch {
+    importError.textContent = "הטקסט לא תקין — צפוי פורמט JSON";
+    importError.hidden = false;
+    return false;
+  }
+  if (!Array.isArray(parsed)) {
+    importError.textContent = "הקובץ לא תקין";
+    importError.hidden = false;
+    return false;
+  }
+  const valid = parsed.filter(
+    (t) => t && typeof t.song === "string" && typeof t.artist === "string" && typeof t.link === "string"
+  );
+  if (!valid.length) {
+    importError.textContent = "לא נמצאו טאבים בקובץ";
+    importError.hidden = false;
+    return false;
+  }
+  const existing = loadTabs();
+  const existingUrls = new Set(existing.map((t) => canonicalUrl(t.link)));
+  const newOnes = valid
+    .filter((t) => !existingUrls.has(canonicalUrl(t.link)))
+    .map((t) => ({ ...t, id: t.id || newId(), addedAt: t.addedAt || new Date().toISOString() }));
+
+  if (!newOnes.length) {
+    importError.textContent = "כל הטאבים כבר קיימים בספרייה";
+    importError.hidden = false;
+    return false;
+  }
+  saveTabs([...newOnes, ...existing]);
+  render();
+  closeImportModal();
+  showToast(`יובאו ${newOnes.length} טאבים חדשים`, { type: "success" });
+  return true;
+}
+
+document.getElementById("import-btn").addEventListener("click", openImportModal);
+document.getElementById("import-cancel-btn").addEventListener("click", closeImportModal);
+
+document.getElementById("import-paste-btn").addEventListener("click", async () => {
+  try {
+    const text = await navigator.clipboard.readText();
+    importTextarea.value = text;
+    importError.hidden = true;
+  } catch {
+    showToast("אין גישה ללוח — הדבק ידנית בתיבה", { type: "info" });
+    importTextarea.focus();
+  }
+});
+
+document.getElementById("import-file-btn").addEventListener("click", () => importFile.click());
+
+document.getElementById("import-confirm-btn").addEventListener("click", () => {
+  doImport(importTextarea.value.trim());
 });
 
 importFile.addEventListener("change", () => {
   const file = importFile.files[0];
   if (!file) return;
   importFile.value = "";
-
   const reader = new FileReader();
   reader.onload = (e) => {
-    let parsed;
-    try {
-      parsed = JSON.parse(e.target.result);
-    } catch {
-      showToast("הקובץ לא תקין — צפוי קובץ JSON", { type: "error" });
-      return;
-    }
-    if (!Array.isArray(parsed)) {
-      showToast("הקובץ לא תקין", { type: "error" });
-      return;
-    }
-    const valid = parsed.filter(
-      (t) => t && typeof t.song === "string" && typeof t.artist === "string" && typeof t.link === "string"
-    );
-    if (!valid.length) {
-      showToast("לא נמצאו טאבים בקובץ", { type: "error" });
-      return;
-    }
-    const existing = loadTabs();
-    const existingUrls = new Set(existing.map((t) => canonicalUrl(t.link)));
-    const newOnes = valid
-      .filter((t) => !existingUrls.has(canonicalUrl(t.link)))
-      .map((t) => ({ ...t, id: t.id || newId(), addedAt: t.addedAt || new Date().toISOString() }));
-
-    if (!newOnes.length) {
-      showToast("כל הטאבים כבר קיימים בספרייה", { type: "info" });
-      return;
-    }
-    saveTabs([...newOnes, ...existing]);
-    render();
-    showToast(`יובאו ${newOnes.length} טאבים חדשים`, { type: "success" });
+    importTextarea.value = e.target.result;
+    importError.hidden = true;
+    if (!importModal.hidden) return; // already open, let user confirm
+    doImport(e.target.result.trim());
   };
   reader.readAsText(file);
+});
+
+importModal.addEventListener("click", (e) => {
+  if (e.target === importModal) closeImportModal();
 });
 
 render();

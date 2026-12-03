@@ -1427,3 +1427,55 @@ mark {
 
 @keyframes fade-in  { from { opacity: 0; }                        to { opacity: 1; } }
 @keyframes slide-up { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* ─── Import modal ──────────────────────────────────────── */
+#import-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0,0,0,.6);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  animation: fade-in .2s ease;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+#import-modal[hidden] { display: none; }
+
+#import-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px 20px 0 0;
+  padding: 24px 20px 32px;
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: slide-up .25s ease;
+}
+#import-card h2 { font-size: 20px; font-weight: 800; margin: 0; }
+#import-card > p { font-size: 14px; color: var(--text-secondary); margin: 0; }
+
+#import-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-family: ui-monospace, monospace;
+  color: var(--text);
+  resize: vertical;
+  outline: none;
+}
+#import-textarea:focus { border-color: var(--accent); }
+
+.import-actions {
+  display: flex;
+  gap: 8px;
+}
+.import-actions .btn { flex: 1; }
