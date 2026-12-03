@@ -1385,3 +1385,45 @@ mark {
   background: var(--danger-soft);
   color: var(--danger);
 }
+
+/* ─── Update modal ─────────────────────────────────────── */
+#update-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fade-in .2s ease;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+#update-modal[hidden] { display: none; }
+
+#update-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 32px 24px 24px;
+  max-width: 320px;
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: slide-up .25s ease;
+  box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+
+.update-icon { font-size: 48px; line-height: 1; }
+#update-card h2 { font-size: 22px; font-weight: 800; margin: 0; color: var(--text); }
+#update-card p  { font-size: 15px; color: var(--text-secondary); margin: 0; line-height: 1.5; }
+
+#update-btn  { margin-top: 6px; }
+#update-later { opacity: .6; }
+#update-later:hover { opacity: 1; }
+
+@keyframes fade-in  { from { opacity: 0; }                        to { opacity: 1; } }
+@keyframes slide-up { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }

@@ -267,8 +267,48 @@ document.querySelectorAll("[data-icon]").forEach((el) => {
 });
 updateNavCount();
 
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/Tabs/sw.js').catch(() => {
-    // Service worker registration failed - app still works
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('/Tabs/sw.js');
+
+      function showUpdatePrompt(worker) {
+        let modal = document.getElementById('update-modal');
+        if (!modal) return;
+        modal.hidden = false;
+        const btn = document.getElementById('update-btn');
+        const later = document.getElementById('update-later');
+        if (btn) btn.onclick = () => worker.postMessage('SKIP_WAITING');
+        if (later) later.onclick = () => { modal.hidden = true; };
+      }
+
+      if (reg.waiting) showUpdatePrompt(reg.waiting);
+
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            showUpdatePrompt(nw);
+          }
+        });
+      });
+
+      let reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!reloading) { reloading = true; location.reload(); }
+      });
+
+      setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
+
+      navigator.serviceWorker.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'VERSION') {
+          const lbl = document.getElementById('app-version-lbl');
+          if (lbl) lbl.textContent = e.data.version;
+        }
+      });
+    } catch {
+      // SW registration failed — app still works without it
+    }
   });
 }
