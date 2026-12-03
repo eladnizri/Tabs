@@ -1,4 +1,4 @@
-const VERSION = "1.1.0";
+const VERSION = "1.1.1";
 const CACHE_NAME = "guitar-tabs-" + VERSION;
 const ASSETS = [
   '/Tabs/index.html',
