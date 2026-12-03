@@ -1166,6 +1166,33 @@ mark {
     font-size: 1.75rem;
   }
 
+  .page-header-row {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .header-actions {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* כפתורי עזר — אייקון בלבד במובייל */
+  #shuffle-btn .btn-label,
+  #import-btn .btn-label,
+  #export-btn .btn-label {
+    display: none;
+  }
+
+  #shuffle-btn,
+  #import-btn,
+  #export-btn {
+    padding: 0;
+    width: 40px;
+    height: 40px;
+    justify-content: center;
+  }
+
   .form-card {
     padding: 20px;
   }
