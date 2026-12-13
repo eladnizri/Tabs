@@ -184,8 +184,8 @@ function emptyState() {
     { class: "empty-state" },
     h("div", { class: "empty-icon" }, icon("music")),
     h("h2", {}, "הספרייה עדיין ריקה"),
-    h("p", {}, "הוסף קישור לדף טאבים, והוא יחכה לך כאן מסודר לפי שיר ואמן."),
-    h("a", { class: "btn btn-primary", href: "index.html" }, icon("plus"), "הוספת הטאב הראשון")
+    h("p", {}, "חפש שיר לפי שם, והוא יחכה לך כאן מותאם לנגינה."),
+    h("a", { class: "btn btn-primary", href: "play.html" }, icon("search"), "חיפוש השיר הראשון")
   );
 }
 
@@ -258,7 +258,7 @@ function render() {
   const artistCount = new Set(tabs.map((t) => t.artist)).size;
   statsEl.textContent = tabs.length
     ? `${countLabel(tabs.length, "טאב אחד", "טאבים")} · ${countLabel(artistCount, "אמן אחד", "אמנים")}`
-    : "כל הקישורים שלך לטאבים, במקום אחד";
+    : "השירים שלך, מותאמים לאקורדים שאתה מכיר";
 
   sortSelect.value = state.sort;
   viewButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === state.view)));

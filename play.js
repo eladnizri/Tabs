@@ -350,7 +350,7 @@ function start() {
   const tab = id && loadTabs().find((t) => t.id === id);
   if (tab && tab.sheet) return openSong(tab);
   if (tab && /negina\.co\.il\/chords\//.test(tab.link || "")) return loadFromUrl(tab.link, tab.id);
-  if (params.get("url")) return loadFromUrl(params.get("url"));
+  if (/negina\.co\.il\/chords\//.test(params.get("url") || "")) return loadFromUrl(params.get("url"));
   // Text shared in from another app's share sheet.
   const shared = params.get("text");
   if (shared || tab) {

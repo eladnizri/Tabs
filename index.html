@@ -3,108 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)">
-<meta name="description" content="אפליקציה לשמירה וניהול קישורים לטאבים וקורדים בגיטרה">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="טאבים">
-<title>הוספת טאב · מדף הטאבים</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎸</text></svg>">
-<link rel="apple-touch-icon" href="/Tabs/icon-180.png">
+<title>מדף הטאבים</title>
 <link rel="manifest" href="/Tabs/manifest.json">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="apple-touch-icon" href="/Tabs/icon-180.png">
+<script>
+  // Old home page: forward to the player, keeping any shared link.
+  const q = new URLSearchParams(location.search);
+  const shared = q.get("url") || (q.get("text") || "").match(/https?:\/\/\S+/)?.[0];
+  location.replace("play.html" + (shared ? "?url=" + encodeURIComponent(shared) : ""));
+</script>
 </head>
-<body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="index.html">
-        <span class="brand-mark" data-icon="pick"></span>
-        <span class="brand-name">מדף הטאבים</span>
-      </a>
-      <nav class="nav-links" aria-label="ניווט ראשי">
-        <a href="play.html" class="nav-link">
-          <span class="icon" data-icon="music"></span>שיר חדש
-        </a>
-        <a href="index.html" class="nav-link active" aria-current="page">
-          <span class="icon" data-icon="plus"></span>קישור
-        </a>
-        <a href="my-tabs.html" class="nav-link">
-          <span class="icon" data-icon="library"></span>הטאבים שלי
-          <span class="nav-count" data-nav-count hidden></span>
-        </a>
-      </nav>
-    </div>
-  </header>
-
-  <main class="container">
-    <div class="page-header">
-      <h1>הוספת טאב חדש</h1>
-      <p>הדבק קישור לדף טאבים או אקורדים מכל אתר. בקישורים מנגינה שם השיר והאמן יתמלאו לבד.</p>
-    </div>
-
-    <form id="tab-form" class="card form-card" novalidate>
-      <div class="field">
-        <label for="link-input">קישור לדף הטאב</label>
-        <div class="url-input" dir="ltr">
-          <span class="icon url-icon" data-icon="link"></span>
-          <input id="link-input" type="text" inputmode="url" placeholder="https://negina.co.il/chords/..." autocomplete="off" spellcheck="false">
-          <button type="button" id="paste-btn" class="paste-btn" hidden>
-            <span class="icon" data-icon="clipboard"></span>הדבק
-          </button>
-        </div>
-        <p id="detect-status" class="detect-status" hidden></p>
-      </div>
-
-      <div class="field-row">
-        <div class="field">
-          <label for="song-input">שם השיר</label>
-          <input id="song-input" type="text" placeholder="למשל: מודה אני" autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="artist-input">אמן</label>
-          <input id="artist-input" type="text" placeholder="למשל: עומר אדם" autocomplete="off" list="artist-suggestions">
-          <datalist id="artist-suggestions"></datalist>
-        </div>
-      </div>
-
-      <div id="preview" class="preview" hidden>
-        <span class="preview-label">כך זה ייראה בספרייה</span>
-        <div id="preview-slot"></div>
-      </div>
-
-      <p id="form-error" class="form-error" role="alert" hidden></p>
-
-      <button type="submit" class="btn btn-primary btn-lg">
-        <span class="icon" data-icon="plus"></span>הוספה לספרייה
-      </button>
-    </form>
-
-    <section id="recent" class="recent" hidden>
-      <div class="section-head">
-        <h2>נוספו לאחרונה</h2>
-        <a href="my-tabs.html" class="text-link">לכל הטאבים ←</a>
-      </div>
-      <ul id="recent-list" class="tab-list"></ul>
-    </section>
-  </main>
-
-  <!-- חלון עדכון — מופיע כשיש גרסה חדשה מוכנה -->
-  <div id="update-modal" hidden role="dialog" aria-modal="true" aria-labelledby="update-title">
-    <div id="update-card">
-      <div class="update-icon">🚀</div>
-      <h2 id="update-title">עדכון זמין!</h2>
-      <p>גרסה חדשה של האפליקציה מוכנה.<br>עדכן עכשיו לחווייה טובה יותר.</p>
-      <button id="update-btn" class="btn btn-primary">עדכן עכשיו</button>
-      <button id="update-later" class="btn btn-ghost">אחר כך</button>
-    </div>
-  </div>
-
-  <script src="common.js"></script>
-  <script src="sync.js"></script>
-  <script src="add.js"></script>
-</body>
+<body></body>
 </html>

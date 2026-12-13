@@ -2,7 +2,7 @@
   "name": "מדף הטאבים",
   "short_name": "טאבים",
   "description": "אפליקציה לשמירה וניהול קישורים לטאבים וקורדים בגיטרה",
-  "start_url": "/Tabs/index.html",
+  "start_url": "/Tabs/play.html",
   "scope": "/Tabs/",
   "display": "standalone",
   "orientation": "portrait",
@@ -30,7 +30,7 @@
   ],
   "categories": ["music", "productivity"],
   "share_target": {
-    "action": "/Tabs/index.html",
+    "action": "/Tabs/play.html",
     "method": "GET",
     "params": {
       "title": "title",
