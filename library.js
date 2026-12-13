@@ -172,7 +172,7 @@ function cardFor(tab, query, compact) {
     query,
     compact,
     onArtist: setArtist,
-    onEdit: tab.sheet ? () => (location.href = `play.html?id=${encodeURIComponent(tab.id)}`) : () => startEdit(tab),
+    onEdit: tab.sheet ? null : () => startEdit(tab),
     onDelete: () => deleteTab(tab),
     onToggleFavorite: () => toggleFavorite(tab),
   });

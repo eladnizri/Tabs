@@ -126,7 +126,7 @@ function renderSheetLines(text, opts) {
       const c = parseChord(m[0]);
       const name = c ? playName(c, opts) : m[0];
       const col = Math.max(m.index, items.length ? end + 1 : 0);
-      items.push({ col, name });
+      items.push({ col, at: m.index, name });
       end = col + name.length;
     }
     return { kind: "chords", items };

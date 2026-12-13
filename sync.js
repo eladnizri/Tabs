@@ -252,6 +252,9 @@
       btn.classList.toggle('sync-ok', status === 'ok');
       btn.classList.toggle('sync-error', status === 'error');
       btn.classList.toggle('sync-spinning', status === 'syncing');
+      const label = { ok: 'סנכרון: מסונכרן', error: 'סנכרון: שגיאה — הקש לפרטים', syncing: 'סנכרון: מסנכרן…' }[status] || 'סנכרון בין מכשירים';
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
     }
 
     const line = dialog && dialog.querySelector('#dlg-status');

@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="טאבים">
 <title>נגינה · מדף הטאבים</title>
+<link rel="icon" href="/Tabs/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/Tabs/icon-180.png">
 <link rel="manifest" href="/Tabs/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -48,6 +49,7 @@
       </div>
       <p id="q-status" class="results-meta" role="status" aria-live="polite"></p>
       <ul id="q-results" class="tab-list"></ul>
+      <div id="q-recent"></div>
       <button type="button" id="manual-btn" class="text-link manual-link">לא מצאת? הדבק אקורדים ידנית</button>
     </section>
 
@@ -109,39 +111,59 @@
 
       <div id="p-fit" class="fit-banner"></div>
 
-      <div class="play-controls card">
+      <div id="p-diagrams" class="diagrams" aria-label="האקורדים בשיר"></div>
+      <div id="p-sheet" class="sheet" dir="rtl"></div>
+
+      <div class="play-bar" role="toolbar" aria-label="שליטה בנגינה">
         <div class="stepper" role="group" aria-label="קאפו">
           <span class="stepper-label">קאפו</span>
           <button type="button" class="step-btn" data-step="capo" data-dir="-1" aria-label="הורדת קאפו">−</button>
-          <output id="p-capo">0</output>
+          <output id="p-capo" aria-live="polite">0</output>
           <button type="button" class="step-btn" data-step="capo" data-dir="1" aria-label="העלאת קאפו">+</button>
         </div>
+        <button type="button" id="p-scroll" class="bar-btn" aria-pressed="false">
+          <span class="icon" data-icon="scroll"></span><span id="p-scroll-label">גלילה</span>
+        </button>
+        <button type="button" id="p-tune" class="bar-btn">
+          <span class="icon" data-icon="sliders"></span><span>התאמה</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Song settings -->
+  <div id="tune-modal" class="sheet-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tune-title">
+    <div class="sheet-card">
+      <h2 id="tune-title">התאמת השיר</h2>
+      <div class="tune-row">
+        <span>טון</span>
         <div class="stepper" role="group" aria-label="טון">
-          <span class="stepper-label">טון</span>
           <button type="button" class="step-btn" data-step="shift" data-dir="-1" aria-label="חצי טון למטה">−</button>
           <output id="p-shift">0</output>
           <button type="button" class="step-btn" data-step="shift" data-dir="1" aria-label="חצי טון למעלה">+</button>
         </div>
-        <label class="switch">
-          <input type="checkbox" id="p-simplify">
-          <span>פשט אקורדים</span>
-        </label>
-        <button type="button" id="p-auto" class="btn btn-ghost btn-sm">
-          <span class="icon" data-icon="sparkle"></span>התאמה אוטומטית
-        </button>
-        <button type="button" id="p-profile" class="btn btn-ghost btn-sm">
-          <span class="icon" data-icon="star"></span>האקורדים שלי
-        </button>
       </div>
-
-      <div id="p-diagrams" class="diagrams" aria-label="האקורדים בשיר"></div>
-      <div id="p-sheet" class="sheet" dir="rtl"></div>
-
-      <button type="button" id="p-scroll" class="scroll-fab" aria-pressed="false" title="גלילה אוטומטית">
-        <span class="icon" data-icon="music"></span><span id="p-scroll-label">גלילה</span>
+      <div class="tune-row">
+        <span>גודל טקסט</span>
+        <div class="stepper" role="group" aria-label="גודל טקסט">
+          <button type="button" class="step-btn" data-step="size" data-dir="-1" aria-label="הקטנת טקסט">A−</button>
+          <output id="p-size">100%</output>
+          <button type="button" class="step-btn" data-step="size" data-dir="1" aria-label="הגדלת טקסט">A+</button>
+        </div>
+      </div>
+      <label class="switch tune-row">
+        <span>פשט אקורדים מורכבים</span>
+        <input type="checkbox" id="p-simplify">
+      </label>
+      <button type="button" id="p-auto" class="btn btn-ghost">
+        <span class="icon" data-icon="sparkle"></span>חזרה להתאמה המומלצת
       </button>
-    </section>
-  </main>
+      <button type="button" id="p-profile" class="btn btn-ghost">
+        <span class="icon" data-icon="star"></span>האקורדים שאני מכיר
+      </button>
+      <button type="button" id="tune-done" class="btn btn-primary">סיום</button>
+    </div>
+  </div>
 
   <!-- Player profile -->
   <div id="profile-modal" class="sheet-modal" hidden role="dialog" aria-modal="true" aria-labelledby="profile-title">
@@ -161,13 +183,11 @@
     </div>
   </div>
 
-  <div id="update-modal" hidden role="dialog" aria-modal="true" aria-labelledby="update-title">
+  <div id="update-modal" hidden role="status">
     <div id="update-card">
-      <div class="update-icon">🚀</div>
-      <h2 id="update-title">עדכון זמין!</h2>
-      <p>גרסה חדשה של האפליקציה מוכנה.<br>עדכן עכשיו לחווייה טובה יותר.</p>
-      <button id="update-btn" class="btn btn-primary">עדכן עכשיו</button>
-      <button id="update-later" class="btn btn-ghost">אחר כך</button>
+      <strong id="update-title">גרסה חדשה מוכנה</strong>
+      <button id="update-later" class="btn btn-ghost btn-sm">אחר כך</button>
+      <button id="update-btn" class="btn btn-primary btn-sm">עדכון</button>
     </div>
   </div>
 

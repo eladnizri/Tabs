@@ -16,7 +16,33 @@ function showFinder() {
   song = null;
   document.querySelector('[data-nav="play"]').classList.add("active");
   document.title = "נגינה · מדף הטאבים";
+  releaseWake();
+  renderRecent();
   $("q").focus();
+}
+
+const SUGGESTIONS = ["עומר אדם", "שלמה ארצי", "אריק איינשטיין", "נועה קירל", "עידן רייכל"];
+
+function renderRecent() {
+  const tabs = loadTabs()
+    .filter((t) => t.sheet || /negina\.co\.il\/chords\//.test(t.link || ""))
+    .sort((a, b) => String(b.lastPlayed || b.addedAt).localeCompare(String(a.lastPlayed || a.addedAt)))
+    .slice(0, 5);
+  $("q-recent").replaceChildren(
+    ...(tabs.length
+      ? [
+          h("h2", { class: "finder-sub" }, "נוגנו לאחרונה"),
+          h("ul", { class: "tab-list" }, tabs.map((t) =>
+            h("li", { class: "tab-card result-card" }, avatar(t.artist),
+              h("a", { class: "tab-main result-btn", href: `play.html?id=${t.id}` },
+                h("span", { class: "tab-song" }, t.song),
+                h("span", { class: "tab-meta" }, h("span", { class: "tab-artist" }, t.artist)))))),
+        ]
+      : []),
+    h("h2", { class: "finder-sub" }, "רעיונות לחיפוש"),
+    h("div", { class: "suggest-chips" }, SUGGESTIONS.map((q) =>
+      h("button", { type: "button", class: "chord-chip", onclick: () => { $("q").value = q; $("q").dispatchEvent(new Event("input")); } }, q)))
+  );
 }
 
 function setStatus(text) {
@@ -28,6 +54,7 @@ let searchSeq = 0;
 $("q").addEventListener("input", () => {
   clearTimeout(searchTimer);
   const q = $("q").value.trim();
+  $("q-recent").hidden = q.length >= 2;
   if (q.length < 2) {
     $("q-results").replaceChildren();
     return setStatus("");
@@ -66,8 +93,13 @@ async function runSearch(q) {
 
 // Fetch a song's chords, save it to the library (or refresh the saved copy) and open it.
 async function loadFromUrl(url, tabId) {
-  showOnly("finder");
-  setStatus("טוען אקורדים…");
+  showOnly("player");
+  $("p-song").textContent = "טוען אקורדים…";
+  $("p-artist").textContent = "";
+  $("p-source").hidden = true;
+  $("p-fit").replaceChildren();
+  $("p-diagrams").replaceChildren(...Array.from({ length: 4 }, () => h("div", { class: "diagram skeleton" })));
+  $("p-sheet").replaceChildren(...Array.from({ length: 8 }, (_, i) => h("div", { class: "skeleton skeleton-line", style: `width:${60 + ((i * 37) % 35)}%` })));
   $("q-results").replaceChildren();
   try {
     const r = await fetch(`${CHORDS_API}?url=${encodeURIComponent(url)}`);
@@ -88,6 +120,7 @@ async function loadFromUrl(url, tabId) {
     setStatus("");
     openSong(tab);
   } catch {
+    showFinder();
     setStatus("לא הצלחנו להביא את האקורדים לשיר הזה. נסה שיר אחר או הדבק ידנית.");
   }
 }
@@ -168,7 +201,14 @@ $("song-form").addEventListener("submit", (e) => {
 
 // ─── Player ───────────────────────────────────────────────
 function openSong(tab) {
+  const all = loadTabs();
+  const stored = all.find((t) => t.id === tab.id);
+  if (stored) {
+    stored.lastPlayed = new Date().toISOString();
+    saveTabs(all);
+  }
   song = tab;
+  requestWake();
   showOnly("player");
   document.querySelector('[data-nav="play"]').classList.remove("active");
   document.title = `${tab.song} · מדף הטאבים`;
@@ -207,6 +247,8 @@ function renderPlayer() {
   const opts = { ...view, profile: p };
   $("p-capo").textContent = view.capo;
   $("p-shift").textContent = view.shift > 0 ? `+${view.shift}` : view.shift;
+  const best = bestVersion(uniqueChords(song.sheet), p);
+  const isBest = best.capo === view.capo && best.shift === view.shift;
 
   const shapes = [...new Set(uniqueChords(song.sheet).map((c) => playName(c, opts)))];
   const missing = shapes.filter((s) => !playable(s, p));
@@ -216,7 +258,8 @@ function renderPlayer() {
     h("span", { class: "fit-sep" }, "·"),
     missing.length
       ? h("span", { class: "fit-warn" }, `${missing.length === 1 ? "אקורד אחד חדש" : `${missing.length} אקורדים חדשים`}: `, h("bdi", {}, missing.join(", ")))
-      : h("span", { class: "fit-ok" }, icon("check"), "כל האקורדים מוכרים לך")
+      : h("span", { class: "fit-ok" }, icon("check"), "כל האקורדים מוכרים לך"),
+    isBest ? null : h("button", { type: "button", class: "btn btn-ghost btn-sm fit-reset", onclick: () => { autoFit(); renderPlayer(); } }, "חזרה להמלצה")
   );
 
   $("p-diagrams").replaceChildren(
@@ -232,19 +275,64 @@ function renderPlayer() {
 
   const dir = /[\u0590-\u05FF]/.test(song.sheet) ? "rtl" : "ltr";
   $("p-sheet").dir = dir;
-  $("p-sheet").replaceChildren(
-    ...renderSheetLines(song.sheet, opts).map((line) =>
-      line.kind === "chords"
-        ? h("div", { class: "sheet-chords" }, line.items.map((it) => h("span", { dir: "ltr", style: `${dir === "rtl" ? "right" : "left"}:${it.col}ch` }, it.name)))
-        : h("div", { class: "sheet-lyric" }, line.text || " ")
-    )
-  );
+  $("p-sheet").replaceChildren(...buildSheet(renderSheetLines(song.sheet, opts)));
 }
+
+const SECTION_RE = /^\s*(פתיחה|בית|פזמון|מעבר|סיום|גשר|אינטרו|סולו|קודה)(?=$|[\s:\d(\-–]).{0,20}$/;
+
+// Chords sit directly above the syllable they belong to: each chord + the lyric
+// fragment under it is one inline block, so lines wrap without breaking alignment.
+function buildSheet(lines) {
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.kind === "lyric") {
+      if (!line.text.trim()) out.push(h("div", { class: "sheet-gap" }));
+      else if (SECTION_RE.test(line.text)) out.push(h("div", { class: "sheet-section" }, line.text.trim()));
+      else out.push(h("div", { class: "sheet-line" }, h("span", { class: "seg" }, h("span", { class: "seg-text" }, line.text))));
+      continue;
+    }
+    const next = lines[i + 1];
+    const items = line.items;
+    if (!next || next.kind !== "lyric" || !next.text.trim() || SECTION_RE.test(next.text)) {
+      out.push(h("div", { class: "sheet-line chord-only" }, items.map((it) =>
+        h("span", { class: "seg" }, h("span", { class: "seg-chord", dir: "ltr" }, it.name)))));
+      continue;
+    }
+    i++;
+    const text = next.text;
+    const segs = [];
+    const first = items.length ? Math.min(items[0].at, text.length) : text.length;
+    if (first > 0) segs.push(h("span", { class: "seg" }, h("span", { class: "seg-chord" }, " "), h("span", { class: "seg-text" }, text.slice(0, first))));
+    items.forEach((it, k) => {
+      const from = Math.min(it.at, text.length);
+      const to = k + 1 < items.length ? Math.min(items[k + 1].at, text.length) : text.length;
+      segs.push(h("span", { class: "seg" },
+        h("span", { class: "seg-chord", dir: "ltr" }, it.name),
+        h("span", { class: "seg-text" }, text.slice(from, to) || " ")));
+    });
+    out.push(h("div", { class: "sheet-line" }, segs));
+  }
+  return out;
+}
+
+// ─── Text size ───────────────────────────────────────────
+let textSize = Number(localStorage.getItem("guitar-text-size")) || 1;
+function applySize() {
+  $("p-sheet").style.setProperty("--sheet-size", textSize);
+  $("p-size").textContent = `${Math.round(textSize * 100)}%`;
+}
+applySize();
 
 document.querySelectorAll("[data-step]").forEach((btn) =>
   btn.addEventListener("click", () => {
     const key = btn.dataset.step;
     const dir = Number(btn.dataset.dir);
+    if (key === "size") {
+      textSize = Math.round(Math.min(1.6, Math.max(0.9, textSize + dir * 0.1)) * 10) / 10;
+      try { localStorage.setItem("guitar-text-size", textSize); } catch {}
+      return applySize();
+    }
     if (key === "capo") view.capo = Math.min(9, Math.max(0, view.capo + dir));
     else view.shift = ((view.shift + dir + 17) % 12) - 5; // keep within −5…+6
     persistFit();
@@ -260,10 +348,16 @@ $("p-auto").addEventListener("click", () => {
   autoFit();
   renderPlayer();
 });
+$("p-tune").addEventListener("click", () => ($("tune-modal").hidden = false));
+$("tune-done").addEventListener("click", () => ($("tune-modal").hidden = true));
+$("tune-modal").addEventListener("click", (e) => {
+  if (e.target.id === "tune-modal") $("tune-modal").hidden = true;
+});
 $("p-edit").addEventListener("click", () => showEditor(song));
 
 // ─── Auto-scroll ─────────────────────────────────────────
 const SPEEDS = [0, 18, 30, 45];
+const SPEED_LABELS = ["גלילה", "איטי", "בינוני", "מהיר"];
 let speedIdx = 0;
 let scrollRaf = 0;
 let lastTs = 0;
@@ -288,13 +382,13 @@ function setSpeed(i) {
   lastTs = 0;
   const on = i > 0;
   $("p-scroll").setAttribute("aria-pressed", String(on));
-  $("p-scroll-label").textContent = on ? `מהירות ${i}` : "גלילה";
+  $("p-scroll-label").textContent = SPEED_LABELS[i];
   if (on) scrollRaf = requestAnimationFrame(scrollTick);
 }
 
 $("p-scroll").addEventListener("click", () => setSpeed((speedIdx + 1) % SPEEDS.length));
 window.addEventListener("touchstart", (e) => {
-  if (speedIdx && !e.target.closest("#p-scroll")) setSpeed(0);
+  if (speedIdx && !e.target.closest(".play-bar")) setSpeed(0);
 }, { passive: true });
 
 // ─── Profile ─────────────────────────────────────────────
@@ -338,10 +432,31 @@ function closeProfile(save) {
   $("profile-modal").hidden = true;
 }
 
-$("p-profile").addEventListener("click", openProfile);
+$("p-profile").addEventListener("click", () => {
+  $("tune-modal").hidden = true;
+  openProfile();
+});
 $("profile-done").addEventListener("click", () => closeProfile(true));
 $("profile-modal").addEventListener("click", (e) => {
   if (e.target.id === "profile-modal") closeProfile(false);
+});
+
+// ─── Wake lock: keep the screen on while playing ─────────
+let wakeLock = null;
+async function requestWake() {
+  try {
+    if ("wakeLock" in navigator && !wakeLock && document.visibilityState === "visible") {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => (wakeLock = null));
+    }
+  } catch {}
+}
+function releaseWake() {
+  wakeLock?.release().catch(() => {});
+  wakeLock = null;
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && song && !$("player").hidden) requestWake();
 });
 
 // ─── Start ───────────────────────────────────────────────
