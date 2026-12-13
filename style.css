@@ -1597,7 +1597,7 @@ mark {
 
 .scroll-fab {
   position: fixed;
-  inset-inline-start: 16px;
+  inset-inline-end: 16px;
   bottom: calc(24px + env(safe-area-inset-bottom));
   z-index: 25;
   display: inline-flex; align-items: center; gap: 6px;
@@ -1647,3 +1647,16 @@ mark {
   .scroll-fab { bottom: calc(92px + env(safe-area-inset-bottom)); }
   .sheet { font-size: 1rem; }
 }
+
+/* ─── Finder ─────────────────────────────────────────────── */
+.finder-search { margin-bottom: 8px; }
+.finder-search input { font-size: 1.1rem; height: 52px; }
+.result-card { padding: 0; }
+.result-card .avatar { margin-inline-start: 14px; }
+.result-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 14px 14px 14px 16px; min-height: 60px;
+  background: none; border: 0; font: inherit; color: inherit; text-align: start; cursor: pointer;
+}
+.result-btn .tab-song { font-weight: 700; }
+.manual-link { display: block; margin: 20px auto 0; background: none; border: 0; font: inherit; font-size: 0.9rem; cursor: pointer; }

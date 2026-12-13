@@ -4,10 +4,99 @@ let profile = loadProfile();
 let song = null; // the saved tab object being played
 let view = { capo: 0, shift: 0 };
 
+const CHORDS_API = "https://gytxwjlicawlfdehszil.supabase.co/functions/v1/chords";
+
+function showOnly(id) {
+  for (const s of ["finder", "editor", "player"]) $(s).hidden = s !== id;
+}
+
+// ─── Finder ───────────────────────────────────────────────
+function showFinder() {
+  showOnly("finder");
+  song = null;
+  document.querySelector('[data-nav="play"]').classList.add("active");
+  document.title = "נגינה · מדף הטאבים";
+  $("q").focus();
+}
+
+function setStatus(text) {
+  $("q-status").textContent = text;
+}
+
+let searchTimer;
+let searchSeq = 0;
+$("q").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  const q = $("q").value.trim();
+  if (q.length < 2) {
+    $("q-results").replaceChildren();
+    return setStatus("");
+  }
+  searchTimer = setTimeout(() => runSearch(q), 350);
+});
+
+async function runSearch(q) {
+  const seq = ++searchSeq;
+  setStatus("מחפש…");
+  try {
+    const r = await fetch(`${CHORDS_API}?q=${encodeURIComponent(q)}`);
+    if (!r.ok) throw new Error();
+    const items = await r.json();
+    if (seq !== searchSeq) return;
+    setStatus(items.length ? "" : `לא נמצאו שירים עבור "${q}"`);
+    $("q-results").replaceChildren(
+      ...items.map((it) =>
+        h(
+          "li",
+          { class: "tab-card result-card" },
+          avatar(it.artist),
+          h(
+            "button",
+            { type: "button", class: "tab-main result-btn", onclick: () => loadFromUrl(it.url) },
+            h("span", { class: "tab-song" }, it.song),
+            h("span", { class: "tab-meta" }, h("span", { class: "tab-artist" }, it.artist))
+          )
+        )
+      )
+    );
+  } catch {
+    if (seq === searchSeq) setStatus("אין חיבור לחיפוש כרגע. נסה שוב בעוד רגע.");
+  }
+}
+
+// Fetch a song's chords, save it to the library (or refresh the saved copy) and open it.
+async function loadFromUrl(url, tabId) {
+  showOnly("finder");
+  setStatus("טוען אקורדים…");
+  $("q-results").replaceChildren();
+  try {
+    const r = await fetch(`${CHORDS_API}?url=${encodeURIComponent(url)}`);
+    if (!r.ok) throw new Error();
+    const data = await r.json();
+    const link = canonicalUrl(data.url);
+    const tabs = loadTabs();
+    let tab = tabs.find((t) => (tabId ? t.id === tabId : canonicalUrl(t.link || "").split("?")[0] === link));
+    if (tab) {
+      if (tab.sheet !== data.sheet) delete tab.fit;
+      tab.sheet = data.sheet;
+    } else {
+      tab = { id: newId(), song: data.song, artist: data.artist, link, source: sourceLabel(link), sheet: data.sheet, addedAt: new Date().toISOString() };
+      tabs.unshift(tab);
+    }
+    saveTabs(tabs);
+    history.replaceState(null, "", `play.html?id=${tab.id}`);
+    setStatus("");
+    openSong(tab);
+  } catch {
+    setStatus("לא הצלחנו להביא את האקורדים לשיר הזה. נסה שיר אחר או הדבק ידנית.");
+  }
+}
+
+$("manual-btn").addEventListener("click", () => showEditor(null));
+
 // ─── Editor ───────────────────────────────────────────────
 function showEditor(tab) {
-  $("player").hidden = true;
-  $("editor").hidden = false;
+  showOnly("editor");
   document.querySelector('[data-nav="play"]').classList.toggle("active", !tab);
   $("f-song").value = tab?.song || "";
   $("f-artist").value = tab?.artist || "";
@@ -80,8 +169,7 @@ $("song-form").addEventListener("submit", (e) => {
 // ─── Player ───────────────────────────────────────────────
 function openSong(tab) {
   song = tab;
-  $("editor").hidden = true;
-  $("player").hidden = false;
+  showOnly("player");
   document.querySelector('[data-nav="play"]').classList.remove("active");
   document.title = `${tab.song} · מדף הטאבים`;
   $("p-song").textContent = tab.song;
@@ -261,14 +349,20 @@ function start() {
   const id = params.get("id");
   const tab = id && loadTabs().find((t) => t.id === id);
   if (tab && tab.sheet) return openSong(tab);
+  if (tab && /negina\.co\.il\/chords\//.test(tab.link || "")) return loadFromUrl(tab.link, tab.id);
+  if (params.get("url")) return loadFromUrl(params.get("url"));
   // Text shared in from another app's share sheet.
   const shared = params.get("text");
-  showEditor(tab || null);
-  if (shared) {
-    $("f-sheet").value = shared;
-    $("f-song").value = params.get("title") || "";
-    updateDetect();
+  if (shared || tab) {
+    showEditor(tab || null);
+    if (shared) {
+      $("f-sheet").value = shared;
+      $("f-song").value = params.get("title") || "";
+      updateDetect();
+    }
+    return;
   }
+  showFinder();
 }
 
 window.addEventListener("sync-updated", () => {

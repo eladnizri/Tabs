@@ -39,6 +39,21 @@
   </header>
 
   <main class="container">
+    <!-- Finder: search a song by name -->
+    <section id="finder" hidden>
+      <div class="page-header">
+        <h1>איזה שיר לנגן?</h1>
+        <p>כתוב שם של שיר או אמן. נביא את האקורדים ונתאים אותם לאקורדים שאתה מכיר.</p>
+      </div>
+      <div class="search finder-search">
+        <span class="icon search-icon" data-icon="search"></span>
+        <input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="למשל: מקבל על עצמי" aria-label="חיפוש שיר">
+      </div>
+      <p id="q-status" class="results-meta" role="status" aria-live="polite"></p>
+      <ul id="q-results" class="tab-list"></ul>
+      <button type="button" id="manual-btn" class="text-link manual-link">לא מצאת? הדבק אקורדים ידנית</button>
+    </section>
+
     <!-- Editor: add a song by pasting its chord sheet -->
     <section id="editor" hidden>
       <div class="page-header">
