@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="טאבים">
+<title>נגינה · מדף הטאבים</title>
+<link rel="apple-touch-icon" href="/Tabs/icon-180.png">
+<link rel="manifest" href="/Tabs/manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" data-icon="pick"></span>
+        <span class="brand-name">מדף הטאבים</span>
+      </a>
+      <nav class="nav-links" aria-label="ניווט ראשי">
+        <a href="play.html" class="nav-link" data-nav="play">
+          <span class="icon" data-icon="music"></span>שיר חדש
+        </a>
+        <a href="index.html" class="nav-link">
+          <span class="icon" data-icon="plus"></span>קישור
+        </a>
+        <a href="my-tabs.html" class="nav-link">
+          <span class="icon" data-icon="library"></span>הטאבים שלי
+          <span class="nav-count" data-nav-count hidden></span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Editor: add a song by pasting its chord sheet -->
+    <section id="editor" hidden>
+      <div class="page-header">
+        <h1>שיר חדש</h1>
+        <p>הדבק את האקורדים והמילים מכל אתר. האפליקציה תתאים אותם לאקורדים שאתה מכיר.</p>
+      </div>
+      <form id="song-form" class="card form-card" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-song">שם השיר</label>
+            <input id="f-song" type="text" autocomplete="off" placeholder="למשל: מקבל על עצמי">
+          </div>
+          <div class="field">
+            <label for="f-artist">אמן</label>
+            <input id="f-artist" type="text" autocomplete="off" placeholder="למשל: אושר כהן">
+          </div>
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="f-sheet">אקורדים ומילים</label>
+            <button type="button" id="f-paste" class="text-link">
+              <span class="icon" data-icon="clipboard"></span>הדבק מהלוח
+            </button>
+          </div>
+          <textarea id="f-sheet" class="sheet-input" rows="12" spellcheck="false"
+            placeholder="Am        G&#10;שורה ראשונה של השיר&#10;F         C&#10;שורה שנייה של השיר"></textarea>
+          <p id="f-detect" class="detect-status" hidden></p>
+        </div>
+        <div class="field">
+          <label for="f-link">קישור למקור (לא חובה)</label>
+          <input id="f-link" type="text" dir="ltr" inputmode="url" autocomplete="off" placeholder="https://...">
+        </div>
+        <p id="f-error" class="form-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary btn-lg">
+          <span class="icon" data-icon="music"></span>התאם לי ותנגן
+        </button>
+      </form>
+    </section>
+
+    <!-- Player: the fitted version -->
+    <section id="player" hidden>
+      <div class="play-head">
+        <div>
+          <h1 id="p-song"></h1>
+          <p id="p-artist"></p>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="p-edit" class="btn btn-ghost" title="עריכת השיר">
+            <span class="icon" data-icon="edit"></span><span class="btn-label">עריכה</span>
+          </button>
+          <a id="p-source" class="btn btn-ghost" target="_blank" rel="noopener noreferrer" title="מקור" hidden>
+            <span class="icon" data-icon="external"></span><span class="btn-label">מקור</span>
+          </a>
+        </div>
+      </div>
+
+      <div id="p-fit" class="fit-banner"></div>
+
+      <div class="play-controls card">
+        <div class="stepper" role="group" aria-label="קאפו">
+          <span class="stepper-label">קאפו</span>
+          <button type="button" class="step-btn" data-step="capo" data-dir="-1" aria-label="הורדת קאפו">−</button>
+          <output id="p-capo">0</output>
+          <button type="button" class="step-btn" data-step="capo" data-dir="1" aria-label="העלאת קאפו">+</button>
+        </div>
+        <div class="stepper" role="group" aria-label="טון">
+          <span class="stepper-label">טון</span>
+          <button type="button" class="step-btn" data-step="shift" data-dir="-1" aria-label="חצי טון למטה">−</button>
+          <output id="p-shift">0</output>
+          <button type="button" class="step-btn" data-step="shift" data-dir="1" aria-label="חצי טון למעלה">+</button>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="p-simplify">
+          <span>פשט אקורדים</span>
+        </label>
+        <button type="button" id="p-auto" class="btn btn-ghost btn-sm">
+          <span class="icon" data-icon="sparkle"></span>התאמה אוטומטית
+        </button>
+        <button type="button" id="p-profile" class="btn btn-ghost btn-sm">
+          <span class="icon" data-icon="star"></span>האקורדים שלי
+        </button>
+      </div>
+
+      <div id="p-diagrams" class="diagrams" aria-label="האקורדים בשיר"></div>
+      <div id="p-sheet" class="sheet" dir="rtl"></div>
+
+      <button type="button" id="p-scroll" class="scroll-fab" aria-pressed="false" title="גלילה אוטומטית">
+        <span class="icon" data-icon="music"></span><span id="p-scroll-label">גלילה</span>
+      </button>
+    </section>
+  </main>
+
+  <!-- Player profile -->
+  <div id="profile-modal" class="sheet-modal" hidden role="dialog" aria-modal="true" aria-labelledby="profile-title">
+    <div class="sheet-card">
+      <h2 id="profile-title">האקורדים שאני מכיר</h2>
+      <p>סמן את מה שנוח לך לנגן. ההתאמה האוטומטית תבחר קאפו וטון לפי זה.</p>
+      <div id="profile-chips" class="chord-chips"></div>
+      <label class="switch">
+        <input type="checkbox" id="profile-barre">
+        <span>אני מנגן גם אקורדי באר (F, Bm…)</span>
+      </label>
+      <label class="switch">
+        <input type="checkbox" id="profile-simplify">
+        <span>פשט אקורדים מורכבים כברירת מחדל (Am7 → Am)</span>
+      </label>
+      <button type="button" id="profile-done" class="btn btn-primary">שמירה</button>
+    </div>
+  </div>
+
+  <div id="update-modal" hidden role="dialog" aria-modal="true" aria-labelledby="update-title">
+    <div id="update-card">
+      <div class="update-icon">🚀</div>
+      <h2 id="update-title">עדכון זמין!</h2>
+      <p>גרסה חדשה של האפליקציה מוכנה.<br>עדכן עכשיו לחווייה טובה יותר.</p>
+      <button id="update-btn" class="btn btn-primary">עדכן עכשיו</button>
+      <button id="update-later" class="btn btn-ghost">אחר כך</button>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="sync.js"></script>
+  <script src="chords.js"></script>
+  <script src="play.js"></script>
+</body>
+</html>

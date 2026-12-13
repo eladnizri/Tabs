@@ -170,6 +170,7 @@ function highlight(text, query) {
 function tabCard(tab, opts = {}) {
   const { query = "", compact = false, preview = false, onArtist, onEdit, onDelete, onToggleFavorite } = opts;
   const href = parseHttpUrl(tab.link) ? tab.link : null;
+  const playHref = tab.sheet && tab.id ? `play.html?id=${encodeURIComponent(tab.id)}` : null;
   const card = h(preview ? "div" : "li", {
     class: ["tab-card", compact && "compact", preview && "is-preview"].filter(Boolean).join(" "),
   });
@@ -177,9 +178,11 @@ function tabCard(tab, opts = {}) {
   if (!compact) card.append(avatar(tab.artist));
 
   const title =
-    preview || !href
+    preview || !(href || playHref)
       ? h("span", { class: "tab-song" }, highlight(tab.song, query))
-      : h("a", { class: "tab-song", href, target: "_blank", rel: "noopener noreferrer" }, highlight(tab.song, query));
+      : playHref
+        ? h("a", { class: "tab-song", href: playHref }, highlight(tab.song, query))
+        : h("a", { class: "tab-song", href, target: "_blank", rel: "noopener noreferrer" }, highlight(tab.song, query));
 
   const meta = h("div", { class: "tab-meta" });
   if (!compact) {
@@ -193,6 +196,7 @@ function tabCard(tab, opts = {}) {
         : h("span", { class: "tab-artist" }, highlight(tab.artist, query))
     );
   }
+  if (tab.sheet) meta.append(h("span", { class: "tab-badge" }, icon("music"), tab.fit?.capo ? `קאפו ${tab.fit.capo}` : "אקורדים"));
   if (tab.source) meta.append(h("span", { class: "tab-source" }, icon("globe"), h("bdi", {}, tab.source)));
 
   card.append(h("div", { class: "tab-main" }, title, meta));

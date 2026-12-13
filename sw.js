@@ -1,4 +1,4 @@
-const VERSION = "1.3.1";
+const VERSION = "2.0.0";
 const CACHE_NAME = "guitar-tabs-" + VERSION;
 const ASSETS = [
   '/Tabs/index.html',
@@ -7,6 +7,9 @@ const ASSETS = [
   '/Tabs/sync.js',
   '/Tabs/add.js',
   '/Tabs/library.js',
+  '/Tabs/play.html',
+  '/Tabs/play.js',
+  '/Tabs/chords.js',
   '/Tabs/style.css',
   '/Tabs/manifest.json',
   '/Tabs/icon.svg',
