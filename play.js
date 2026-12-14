@@ -25,7 +25,7 @@ const SUGGESTIONS = ["עומר אדם", "שלמה ארצי", "אריק איינ�
 
 function renderRecent() {
   const tabs = loadTabs()
-    .filter((t) => t.sheet || /negina\.co\.il\/chords\//.test(t.link || ""))
+    .filter((t) => t.sheet || CHORD_SITE_RE.test(t.link || ""))
     .sort((a, b) => String(b.lastPlayed || b.addedAt).localeCompare(String(a.lastPlayed || a.addedAt)))
     .slice(0, 5);
   $("q-recent").replaceChildren(
@@ -79,9 +79,9 @@ async function runSearch(q) {
           avatar(it.artist),
           h(
             "button",
-            { type: "button", class: "tab-main result-btn", onclick: () => loadFromUrl(it.url) },
+            { type: "button", class: "tab-main result-btn", onclick: () => loadFromUrl(it.url, null, it.alt) },
             h("span", { class: "tab-song" }, it.song),
-            h("span", { class: "tab-meta" }, h("span", { class: "tab-artist" }, it.artist))
+            h("span", { class: "tab-meta" }, h("span", { class: "tab-artist" }, it.artist), h("span", { class: "result-src" }, it.source === "tab4u" ? "Tab4U" : "נגינה"))
           )
         )
       )
@@ -92,7 +92,7 @@ async function runSearch(q) {
 }
 
 // Fetch a song's chords, save it to the library (or refresh the saved copy) and open it.
-async function loadFromUrl(url, tabId) {
+async function loadFromUrl(url, tabId, alt) {
   showOnly("player");
   $("p-song").textContent = "טוען אקורדים…";
   $("p-artist").textContent = "";
@@ -102,8 +102,9 @@ async function loadFromUrl(url, tabId) {
   $("p-sheet").replaceChildren(...Array.from({ length: 8 }, (_, i) => h("div", { class: "skeleton skeleton-line", style: `width:${60 + ((i * 37) % 35)}%` })));
   $("q-results").replaceChildren();
   try {
-    const r = await fetch(`${CHORDS_API}?url=${encodeURIComponent(url)}`);
-    if (!r.ok) throw new Error();
+    let r = await fetch(`${CHORDS_API}?url=${encodeURIComponent(url)}`).catch(() => null);
+    if ((!r || !r.ok) && alt) r = await fetch(`${CHORDS_API}?url=${encodeURIComponent(alt)}`);
+    if (!r || !r.ok) throw new Error();
     const data = await r.json();
     const link = canonicalUrl(data.url);
     const tabs = loadTabs();
@@ -464,8 +465,8 @@ function start() {
   const id = params.get("id");
   const tab = id && loadTabs().find((t) => t.id === id);
   if (tab && tab.sheet) return openSong(tab);
-  if (tab && /negina\.co\.il\/chords\//.test(tab.link || "")) return loadFromUrl(tab.link, tab.id);
-  if (/negina\.co\.il\/chords\//.test(params.get("url") || "")) return loadFromUrl(params.get("url"));
+  if (tab && CHORD_SITE_RE.test(tab.link || "")) return loadFromUrl(tab.link, tab.id);
+  if (CHORD_SITE_RE.test(params.get("url") || "")) return loadFromUrl(params.get("url"));
   // Text shared in from another app's share sheet.
   const shared = params.get("text");
   if (shared || tab) {

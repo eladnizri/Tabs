@@ -15,6 +15,9 @@ function saveTabs(tabs) {
   window.scheduleSync?.();
 }
 
+// Song pages the chords service can fetch and fit.
+const CHORD_SITE_RE = /(negina\.co\.il\/chords\/|tab4u\.com\/tabs\/songs\/)/;
+
 function newId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
@@ -172,7 +175,7 @@ function highlight(text, query) {
 function tabCard(tab, opts = {}) {
   const { query = "", compact = false, preview = false, onArtist, onEdit, onDelete, onToggleFavorite } = opts;
   const href = parseHttpUrl(tab.link) ? tab.link : null;
-  const playable = tab.sheet || /negina\.co\.il\/chords\//.test(tab.link || "");
+  const playable = tab.sheet || CHORD_SITE_RE.test(tab.link || "");
   const playHref = playable && tab.id ? `play.html?id=${encodeURIComponent(tab.id)}` : null;
   const card = h(preview ? "div" : "li", {
     class: ["tab-card", compact && "compact", preview && "is-preview"].filter(Boolean).join(" "),

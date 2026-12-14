@@ -1694,3 +1694,4 @@ mark {
 .result-btn .tab-song { font-weight: 700; }
 .manual-link { display: block; margin: 20px auto 0; background: none; border: 0; font: inherit; font-size: 0.9rem; cursor: pointer; }
 a.result-btn, a.result-btn:hover { text-decoration: none; color: inherit; }
+.result-src { font-size: 0.75rem; color: var(--muted); margin-inline-start: 8px; }

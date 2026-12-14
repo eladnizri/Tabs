@@ -1,7 +1,8 @@
 // Song search + chord-sheet fetch for the guitar-tabs PWA.
-//   GET ?q=<song or artist>     → [{ song, artist, url }]
-//   GET ?url=<negina song url>  → { song, artist, url, sheet }
+//   GET ?q=<song or artist>     → [{ song, artist, url, source }]  (Negina + Tab4U, merged)
+//   GET ?url=<song url>         → { song, artist, url, sheet }
 const ORIGIN = "https://negina.co.il";
+const TAB4U = "https://www.tab4u.com";
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -22,7 +23,7 @@ async function get(url: string) {
   return r;
 }
 
-async function search(q: string) {
+async function searchNegina(q: string) {
   const r = await get(`${ORIGIN}/search-artists-and-songs?query=${encodeURIComponent(q)}`);
   const items = (await r.json()) as Array<{ slug: string; name: string; artist?: string; artistName?: string; type: string }>;
   return items
@@ -32,7 +33,40 @@ async function search(q: string) {
       song: i.name,
       artist: i.artistName || "",
       url: `${ORIGIN}/chords/${encodeURIComponent(i.artist!)}/${encodeURIComponent(i.slug)}`,
+      source: "negina",
     }));
+}
+
+async function searchTab4u(q: string) {
+  const html = await (await get(`${TAB4U}/resultsSimple?tab=songs&q=${encodeURIComponent(q)}`)).text();
+  const re = /class="ruSongLink[^"]*"[^>]*href="\/?(tabs\/songs\/[^"]+)"[\s\S]*?<div class="sNameI19">([\s\S]*?)<\/div>\s*<div class="aNameI19">([\s\S]*?)<\/div>/g;
+  const out = [];
+  let m;
+  while ((m = re.exec(html)) && out.length < 12) {
+    out.push({ song: decode(m[2]).replace(/\s*\/\s*$/, "").trim(), artist: decode(m[3]).trim(), url: `${TAB4U}/${m[1]}`, source: "tab4u" });
+  }
+  return out;
+}
+
+const norm = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase();
+
+// Both sites in parallel; a song found on both is listed once (Negina first, Tab4U as fallback).
+async function search(q: string) {
+  const [a, b] = await Promise.allSettled([searchNegina(q), searchTab4u(q)]);
+  const neg = a.status === "fulfilled" ? a.value : [];
+  const t4u = b.status === "fulfilled" ? b.value : [];
+  if (a.status === "rejected" && b.status === "rejected") throw new Error("search failed");
+  const seen = new Map<string, Record<string, string>>();
+  const out: Record<string, string>[] = [];
+  for (const it of [...neg, ...t4u]) {
+    const key = norm(it.song) + "|" + norm(it.artist);
+    const prev = seen.get(key);
+    if (prev) { prev.alt ||= it.url; continue; }
+    const row: Record<string, string> = { ...it };
+    seen.set(key, row);
+    out.push(row);
+  }
+  return out.slice(0, 20);
 }
 
 const decode = (s: string) =>
@@ -84,8 +118,36 @@ function toSheet(html: string) {
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
+// Tab4U: each line is a <td class="chords"> or <td class="song"> row, spacing kept with &nbsp;.
+function tab4uSheet(html: string) {
+  const start = html.indexOf('id="songContentTPL"');
+  if (start === -1) return "";
+  const end = html.indexOf("</div>", start);
+  const body = html.slice(start, end === -1 ? undefined : end);
+  const out: string[] = [];
+  for (const table of body.split(/<table\b/).slice(1)) {
+    const re = /<td class="(chords|song)"[^>]*>([\s\S]*?)<\/td>/g;
+    let m;
+    while ((m = re.exec(table))) {
+      const line = decode(m[2].replace(/[\r\n\t]/g, "")).replace(/\s+$/, "");
+      out.push(m[1] === "song" && /^[^:]{1,20}:$/.test(line.trim()) ? line.trim().replace(/:$/, "") : line);
+    }
+    out.push("");
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+async function tab4uSong(u: URL) {
+  if (!u.pathname.startsWith("/tabs/songs/")) throw new Error("not a song page");
+  const url = `${TAB4U}${u.pathname}`;
+  const html = await (await get(url)).text();
+  const t = /<title>\s*אקורדים לשיר (.*?) - (.*?) \| Tab4U/.exec(html);
+  return { song: t ? decode(t[1]) : "", artist: t ? decode(t[2]) : "", url, sheet: tab4uSheet(html) };
+}
+
 async function song(url: string) {
   const u = new URL(url);
+  if (u.hostname === "tab4u.com" || u.hostname === "www.tab4u.com") return tab4uSong(u);
   if (u.hostname !== "negina.co.il" && u.hostname !== "www.negina.co.il") throw new Error("unsupported host");
   if (!u.pathname.startsWith("/chords/")) throw new Error("not a song page");
   const html = await (await get(`${ORIGIN}${u.pathname}`)).text();
